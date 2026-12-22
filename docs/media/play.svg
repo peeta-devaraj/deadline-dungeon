@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="336" height="68" viewBox="0 0 336 68" role="img" aria-label="Play Deep Run in your browser" shape-rendering="crispEdges">
+<path fill="#140d22" d="M4 0h328v4h4v60h-4v4H4v-4H0V4h4z"/>
+<path fill="#a45734" d="M4 4h328v60H4z"/>
+<path fill="#ffca65" d="M4 4h328v54H4z"/>
+<path fill="#ffe699" d="M4 4h328v5H4z"/>
+<path fill="#f3a243" d="M4 52h328v6H4z"/>
+<path fill="#271429" d="M28 19h5v4h5v4h5v4h5v4h-5v4h-5v4h-5v4h-5z"/>
+<text x="64" y="40" fill="#271429" font-family="Georgia,'Times New Roman',serif" font-size="23" font-weight="700" textLength="246" lengthAdjust="spacingAndGlyphs" shape-rendering="auto">Play now in your browser</text>
+</svg>

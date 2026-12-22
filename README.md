@@ -1,72 +1,176 @@
-# Deadline Dungeon
+<p align="center">
+  <a href="https://deadline-dungeon.onrender.com/deep"><img src="docs/media/hero.webp" width="100%" alt="Deadline Dungeon. Pixel-art title above the five bosses: the Cinder Wyrm, the Indexer, the Rift Twins, the Gatekeeper and the Release King."></a>
+</p>
 
-**Five promises. Eleven turns. One release.** Build extra features, test the risks you expect, or cut scope before the Dungeon Master strikes. Every room shows two possible failures. Your promise offers a clue, and either risk can strike.
+<h1 align="center">Deadline Dungeon</h1>
 
-## Play
+<p align="center"><strong>Five promises. Eleven turns. One release.</strong></p>
 
-Use Node.js 24.12 or later. From the repository root, run
+<p align="center">
+  <a href="https://deadline-dungeon.onrender.com/deep"><img src="docs/media/play.svg" width="336" height="68" alt="Play now in your browser"></a>
+</p>
+
+<p align="center">
+  <img src="docs/media/badge-node.svg" alt="Node.js 24.12 or later">
+  <img src="docs/media/badge-dependencies.svg" alt="Zero runtime dependencies">
+  <a href="docs/verification.md"><img src="docs/media/badge-tests.svg" alt="70 Node tests"></a>
+  <a href="#the-dungeon-master-and-ai"><img src="docs/media/badge-strikes.svg" alt="Public strikes are scripted"></a>
+</p>
+
+<p align="center">
+  <a href="#how-a-chamber-works">How it plays</a> ·
+  <a href="#rival-replay">Rival Replay</a> ·
+  <a href="#run-it-locally">Run it</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#the-dungeon-master-and-ai">AI</a> ·
+  <a href="docs/README.md">Documentation</a>
+</p>
+
+Every software promise is a dare. In this turn-based strategy game, you sign the contract, and then a boss goes looking for the part you didn't test.
+
+You have **eleven turns for five chambers**. Spend them building extras, testing against named risks or cutting scope. Then launch and find out what is still standing. Nothing to install: the game runs in the browser with mouse, touch or keyboard.
+
+## Five chambers, five bosses
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/media/boss-1-cinder-wyrm.webp" alt="The Cinder Wyrm breathes a bolt of fire at the Export block, which holds behind a green shield."></td>
+    <td width="33%"><img src="docs/media/boss-2-indexer.webp" alt="The Indexer, a floating eye above an open book, strikes the Search block."></td>
+    <td width="33%"><img src="docs/media/boss-3-rift-twins.webp" alt="The Rift Twins strike the Themes and Sync blocks. Both are shielded."></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>The Cinder Wyrm</strong><br>Ember Keep · Export</td>
+    <td align="center"><strong>The Indexer</strong><br>Crystal Archive · Search</td>
+    <td align="center"><strong>The Rift Twins</strong><br>Storm Spire · Sync</td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/boss-4-gatekeeper.webp" alt="The Gatekeeper, an armored machine, strikes the Themes and API blocks."></td>
+    <td><img src="docs/media/boss-5-release-king.webp" alt="The Release King drops two swords onto the Themes and Deploy blocks."></td>
+    <td><img src="docs/media/strike.gif" alt="Animation: the Rift Twins strike. The untested Themes block shatters while the tested Sync block holds."></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>The Gatekeeper</strong><br>Firewall Foundry · API integration</td>
+    <td align="center"><strong>The Release King</strong><br>The Release Throne · Deployment</td>
+    <td align="center"><strong>An untested extra</strong><br>Themes falls. Sync was tested, so it holds.</td>
+  </tr>
+</table>
+
+<sub>All gameplay images are captures of the running game. The art is drawn in code on Canvas.</sub>
+
+## How a chamber works
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/contract.webp" alt="The contract screen for Sync. It shows the promise, two possible risks with their footprints, and the Reliable and Ambitious contracts."></td>
+    <td width="50%"><img src="docs/media/board.webp" alt="The Sync chamber before launch. Themes is untested, Sync is tested against both risks, and six turns are left."></td>
+  </tr>
+  <tr>
+    <td><strong>1. Read the promise, then sign.</strong><br><em>Reliable</em> needs the core feature to survive. <em>Ambitious</em> also needs a standing extra, and pays +2.</td>
+    <td><strong>2. Spend one to three turns, then launch.</strong><br>Either risk can strike. The first claim in the promise is a clue, not a guarantee.</td>
+  </tr>
+</table>
+
+| Action | Turns | What it does |
+| --- | :---: | --- |
+| **Build** | 1 | Adds an untested extra worth points if it survives. |
+| **Test** | 1 | Protects the selected block against one named risk. |
+| **Cut** | 1 | Removes an extra before it can be hit. |
+| **Launch** | 0 | Resolves one strike. Launch early to save turns for later chambers. |
+
+A kept contract scores **5** for the core, **+1** for each standing extra, **−2** for each fallen extra and **+2** for Ambitious. A failed contract scores zero. Keep all five contracts for **Bronze**, with 27 points for **Silver** or 30 for **Gold**.
+
+The [gameplay guide](docs/gameplay.md) covers strike footprints, turn reserves, controls and the two shorter modes.
+
+## Rival Replay
+
+Finish a run, then challenge your own record. **Replay same run** keeps the same contracts and the same strikes, so the only thing that can change is you. After each chamber, your previous attempt and your new one appear side by side, turn by turn.
+
+<p align="center"><img src="docs/media/rival-replay.webp" width="860" alt="Rival Replay in the Sync chamber. The previous attempt lost Themes and scored 0. The current replay tested Themes and scored 8, a gain of 8 points."></p>
+
+In this capture of seed 1042, both attempts spent three turns on Sync. The first tested the core twice and lost its only extra. The replay moved one test to Themes: **0 points became 8**, and the contract was rescued.
+
+<p align="center"><img src="docs/media/results.webp" width="860" alt="Final results. The replay earned Gold with 34 points and five of five contracts, up from 26 points and four of five."></p>
+
+## Run it locally
+
+You need [Node.js](https://nodejs.org/) 24.12 or later. There are no packages to install, no build step, no database and no credentials.
 
 ```sh
+git clone https://github.com/peeta-devaraj/deadline-dungeon.git
+cd deadline-dungeon
 npm start
 ```
 
-Open **[Deep Run](http://127.0.0.1:52173/deep)** for the full game. The default server runs locally with scripted selections. It needs no credentials, runtime packages, database or build step.
+Then open <http://127.0.0.1:52173/deep>.
 
-| Mode | Local route | Objective |
+| Mode | Route | Goal |
 | --- | --- | --- |
-| **Deep Run** · recommended for judging | [`/deep`](http://127.0.0.1:52173/deep) | Keep five contracts in 11 shared turns. |
-| Final Sprint · quick play | [`/`](http://127.0.0.1:52173/) | Save Export, Search and Sync in seven shared turns. |
-| Practice | [`/practice`](http://127.0.0.1:52173/practice) | Choose one feature, edit its promise and take exactly three actions. |
+| **Deep Run** (start here) | [`/deep`](https://deadline-dungeon.onrender.com/deep) | Keep five contracts in 11 shared turns. |
+| **Final Sprint** | [`/`](https://deadline-dungeon.onrender.com/) | Save three features in seven shared turns. |
+| **Practice** | [`/practice`](https://deadline-dungeon.onrender.com/practice) | Edit one promise and take exactly three actions. |
 
-### Your first chamber
+**Controls:** use a mouse, touch, or **Tab** and **Enter**. In Deep Run, **?** opens the field guide and the speaker button turns on sound. The game respects your reduced-motion setting.
 
-In Deep Run, select **Start Deep Run**. Read the Export promise and both risks on the map. **Reliable** requires the core feature to survive. **Ambitious** also requires at least one standing extra and pays **+2** on success. Your choice changes the promise. Signing costs no turns.
+**Repeatable runs:** add a seed, such as [`/deep?seed=1042`](https://deadline-dungeon.onrender.com/deep?seed=1042), to share the same scripted challenge.
 
-Select a block to choose what to protect. The core starts selected.
+## Architecture
 
-| Control | Effect |
+The browser runs the rules, the art and the score. A small Node server delivers the game and answers one question per launch: *which risk strikes?*
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"lineColor": "#9d86cf", "edgeLabelBackground": "#2b1f45", "primaryTextColor": "#fff3d5"}, "flowchart": {"wrappingWidth": 340, "rankSpacing": 38}}}%%
+flowchart TB
+  UI["<b>Browser</b><br/>The player launches"]
+  G["<b>Node server</b><br/>Checks the request, rebuilds the promise"]
+  M["<b>Model adapter</b> (off by default)<br/>Asks a provider for a risk and a quote"]
+  V["<b>Validator</b><br/>Checks the risk, target and exact quote"]
+  S["<b>Scripted selector</b><br/>Used by the public site"]
+  R["<b>Browser</b><br/>Rules set damage and score, Canvas shows it"]
+
+  UI --> G
+  G --> S
+  G -.-> M
+  M -.-> V
+  V -.->|"invalid or late"| S
+  V -.->|"model strike"| R
+  S -->|"scripted strike"| R
+
+  classDef live fill:#2b1f45,stroke:#ffcc70,stroke-width:2px,color:#fff3d5
+  classDef optional fill:#1d2b3a,stroke:#7feaff,stroke-width:2px,color:#e6f7ff,stroke-dasharray:5 4
+  class UI,G,S,R live
+  class M,V optional
+  linkStyle default color:#fff3d5
+```
+
+Boxes with solid gold borders are what the public site uses. Dashed blue ones run only when an operator starts the server with `--model` and configures a provider.
+
+| Part | Files |
 | --- | --- |
-| **Build** | Add an untested extra. |
-| **Test** a named risk | Protect only the selected block against that risk. You can cover both risks in two turns. Duplicate tests are disabled. |
-| **Cut** | Remove the selected extra, or the newest extra when the core is selected. |
-| **Launch** | Resolve one strike for free. Compare its quoted phrase with your promise and inspect the score. |
+| Rules shared by the browser and the server | [`game.mjs`](public/game.mjs) · [`sprint.mjs`](public/sprint.mjs) · [`deep.mjs`](public/deep.mjs) |
+| Deep Run screens, scenes and effects | [`adventure.mjs`](public/adventure.mjs) · [`scenes.mjs`](public/scenes.mjs) · [`effects.mjs`](public/effects.mjs) |
+| Server, request parsing and settings | [`server.mjs`](server.mjs) · [`wire.mjs`](wire.mjs) · [`config.mjs`](config.mjs) |
+| Strike selection and validation | [`picker.mjs`](picker.mjs) |
 
-Every action costs one turn. In either campaign, spend one to three actions per chamber. Launch early to save time. The deadline meter reserves one turn for each later room. The first claim is a clue. Either claim can be challenged. Check the footprint beside each risk before building. A strike targets the core and may also hit the oldest, newest or all extras.
+The [architecture guide](docs/architecture.md) follows a single launch from click to score.
 
-Use mouse, touch or **Tab** and **Enter**. In Deep Run, **?** opens the field guide and the speaker enables synthesized sound. Both campaigns respect reduced motion.
+## The Dungeon Master and AI
 
-### Scoring and replay
+**The public game is scripted.** The seed decides which risk strikes, and the game labels every strike **Scripted fallback**. The public server makes no model requests.
 
-A kept contract earns **5** for the core, **+1** per standing extra and **−2** per fallen extra, plus any Ambitious bonus. A failed room earns zero, including an Ambitious room whose core survives alone. Continue after a loss to see the entire run. Expand each result row to review the strike and points.
+**The code also includes an optional model adapter.** It asks a language model to read the promise and choose the risk that best challenges it. The model's authority is deliberately narrow:
 
-| Campaign | Bronze | Silver | Gold |
-| --- | --- | --- | --- |
-| Deep Run | All five contracts kept | All five and ≥27 | All five and ≥30 |
-| Final Sprint | All three cores saved | All three and ≥15 | All three and ≥17 |
+- It picks from the two eligible risks and must quote the promise word for word.
+- It never sets damage, points or grades. The game's own rules do that.
+- A late, invalid or failed reply is replaced by the scripted strike.
 
-**Replay same run** keeps the contracts and actual strikes in the current tab. Try different actions without requesting new selections. **New run** advances the seed. For a repeatable scripted challenge, open [seed 1042](http://127.0.0.1:52173/deep?seed=1042) or [seed 1043](http://127.0.0.1:52173/deep?seed=1043). A reload resets the attempt. Deep Run stores the highest finished score in local browser storage when available.
+**It has been tried live exactly twice.** An early experiment sent two requests to a model hosted by Groq. Both used the same board and the same two claims in opposite order:
 
-## How it works
+| First claim in the promise | Strike chosen | Quote returned |
+| --- | --- | --- |
+| Export a PDF offline | Network Lost | “Export a PDF offline” |
+| Export a huge attachment | Huge Attachment | “Export a huge attachment” |
 
-- [Shared rules](public/game.mjs) handle actions, per-block coverage, damage and score arithmetic. [Final Sprint](public/sprint.mjs) and [Deep Run](public/deep.mjs) manage turn reservations, seeded promises, results and replay. The game resolves the outcome locally.
-- [The Node server](server.mjs) serves an explicit list of game files. At launch it derives campaign promises from the seed, chamber and, for Deep Run, contract type. Practice sends the player's promise. The server checks the public host and browser origin.
-- [The selector](picker.mjs) can request a scenario, core target and exact phrase using a strict schema. Validation checks eligible risks, target and verbatim clauses. Deep Run also matches the phrase to the selected risk. A model cannot assign damage, points or grades.
-- [Pixel scenes](public/scenes.mjs) and [effects](public/effects.mjs) draw Deep Run's map, bosses and impacts with Canvas and synthesize sound with Web Audio. The game uses local assets.
-
-## What the AI evidence shows
-
-**Current default — scripted.** The launch screen labels scripted strikes **Scripted fallback**. Campaign choices are reproducible from the seed. In Practice the scripted risk is fixed for the quest at seed 1042. Editing a promise in scripted Practice can change the quotation without changing the risk. Scripted play makes no external inference requests.
-
-**Historical DD-02 experiment — two live requests.** The [original record](DD-02-results.jsonl) contains two successful Groq `openai/gpt-oss-20b` selections. Both used seed 1042, the same Export board, Build → Test → Build, the same eligible choices, strict structured output, low reasoning effort and a 512-token completion cap. Only the clause order changed. Both targeted Export and returned HTTP 200.
-
-| Promise | Selected risk and exact quote | Blocks standing under DD-02 rules | Latency | Input / output tokens |
-| --- | --- | --- | ---: | ---: |
-| Export a PDF offline. Export a huge attachment. | Network Lost · “Export a PDF offline” | Export, Themes, Badges | 553 ms | 255 / 98 |
-| Export a huge attachment. Export a PDF offline. | Huge Attachment · “Export a huge attachment” | Export, Themes | 547 ms | 255 / 101 |
-
-DD-02 used universal Test protection. Both cores survived under those earlier rules. Today's named tests can produce different outcomes. The two observations show different selections for this pair of prompts. They cannot establish general model reliability or predict the next strike.
-
-**Deep Run inference remains unverified with a live provider.** Its schema, new quests and fallback have been tested with mocks and scripts. The optional server adapter is disabled at startup. If an operator enables a provider, promises can leave the server, including text typed in Practice. Keep sensitive data out of promises. Cache and request limits live in one process and reset on restart. Run history has no server-side persistence or cross-device sync.
+Those two replies differed. Two requests can't show that a model is reliable, and they were made under earlier game rules. **Deep Run remains unverified with a live model.** The [AI evidence page](docs/ai-evidence.md) has the settings, the numbers and the original record.
 
 ## Verification
 
@@ -74,16 +178,22 @@ DD-02 used universal Test protection. Both cores survived under those earlier ru
 npm test
 ```
 
-The Node suite exercises deterministic outcomes, turn budgets, contract obligations, grading, replay, historical fixtures, mock selection and HTTP validation. It uses loopback listeners and never needs provider credentials.
+The 70 Node tests cover scoring, turn budgets, contracts, replays, request validation and the recorded AI selections. They need no internet access or credentials. Five separate Chrome checks cover play at desktop and phone sizes, and the browser security policy. See the [verification guide](docs/verification.md).
 
-For browser checks, make Playwright available to Node and install Chrome. The tested setup used Playwright 1.62.1. These independent checks start and close local scripted servers, exercise desktop keyboard and 390px emulated touch, and write screenshots to the ignored `.check/` directory.
+## Documentation
 
-```sh
-node tests/deep-browser.cjs
-node tests/rival-browser.cjs
-node tests/sprint-browser.cjs
-node tests/browser.cjs
-node tests/security-browser.cjs
-```
+| Guide | What you'll find |
+| --- | --- |
+| [Gameplay](docs/gameplay.md) | Rules, footprints, scoring, controls and modes |
+| [Architecture](docs/architecture.md) | Request flow, module map and design decisions |
+| [AI evidence](docs/ai-evidence.md) | What was tested live, what was not, and the raw record |
+| [Verification](docs/verification.md) | Test commands, coverage and known limits |
+| [Security](docs/security.md) | Trust boundaries, limits and what the server doesn't do |
+| [Deployment](docs/deployment.md) | Hosting on a single Node instance, with post-release checks |
 
-For a public instance, follow the [single-instance deployment guide](DEPLOYMENT.md). Share the HTTPS URL ending in **`/deep`**.
+---
+
+<p align="center">
+  Created by <a href="https://github.com/peeta-devaraj">Peeta Devaraj</a> for Larpathon, December 2026.<br>
+  <sub>This repository doesn't currently include an open-source license.</sub>
+</p>

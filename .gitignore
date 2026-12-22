@@ -33,3 +33,7 @@ context/
 *.jpg
 *.jpeg
 *.webp
+
+# Presentation images only
+!/docs/media/*.webp
+!/docs/media/*.png
