@@ -332,47 +332,194 @@ function foundry(b){
 }
 
 function throne(b){
-  const {strip,box,circle,glow,poly,both,stars,line}=b
-  strip(0,240,'#351638','#a84349','#ffa149','#32142e')
-  circle(160,70,68,'#fff2bb')
-  circle(160,70,64,'#7d2842')
-  circle(160,70,57,'#ffdf8a')
-  circle(160,70,50,'#3b1c36')
-  glow(160,70,120,'#ffbc4844')
-  for(let i=0;i<24;i++)line(160+52*Math.cos(i*.262),70+52*Math.sin(i*.262),160+65*Math.cos(i*.262),70+65*Math.sin(i*.262),2,'#792f36')
+  const {r,strip,box,circle,glow,poly,both,stars,line}=b
+  // A distant city behind the dais. Receding spires fade into the sunset.
+  strip(0,240,'#18102f','#78284f','#ed6c37','#ffd878','#361736')
+  glow(160,105,131,'#ffb139ab')
+  stars(78,0,125)
+  for(let layer=0;layer<2;layer++){
+    for(let x=2;x<320;x+=7+r(10)){
+      const y=74+layer*29+r(43),w=3+r(6)
+      const col=layer?'#57203d':'#ac3c46'
+      box(x-w,y,w*2,180-y,col)
+      poly(col,x-w-2,y,x,y-19-r(19),x+w+2,y)
+      box(x-1,y-32,1,20,col)
+      for(let j=y+3;j<156;j+=8)box(x-1,j,2,4,'#ffba5a')
+    }
+  }
+  strip(96,174,'#ff833700','#ffb340')
+  // A sundial encircles the king. Each inset is faceted into gold and garnet.
+  const dial=(a,r)=>[160+Math.cos(a)*r,70+Math.sin(a)*r]
+  for(let j=0;j<32;j++){
+    const a=Math.PI*j/16
+    poly('#ffdc83',...dial(a-.075,65),...dial(a,j%4?72:84),...dial(a+.075,65))
+  }
+  for(const [radius,col] of [[68,'#4c1635'],[66,'#ffbb57'],[64,'#fff2bb'],[63,'#702541'],[56,'#ffde80'],[54,'#300f31']])
+    circle(160,70,radius,col)
+  for(let j=0;j<32;j++){
+    const a=Math.PI*j/16
+    poly(j%4?'#de7b38':'#ff4954',...dial(a-.08,60),...dial(a,56),...dial(a+.08,60),...dial(a,64))
+    line(...dial(a-.08,60),...dial(a,56),1,'#ffe695')
+  }
+  glow(160,70,74,'#ffbc4850')
   both(()=>{
-    poly('#430f30',66,0,160,0,160,164,129,143,93,78)
-    poly('#801433',81,0,124,0,160,111,134,88)
-    poly('#a92039',115,0,157,0,145,88)
-    for(const x of [95,142]){
-      box(x,0,19,180,'#361732');box(x+2,0,5,170,'#c05c42');box(x+8,0,2,170,'#ffc14e')
-      for(const y of [24,95,159]){
-        box(x-5,y,29,10,'#813537');box(x-5,y,29,3,'#ffca69')
+    // Gold-trimmed banners behind fluted stone columns.
+    poly('#460d32',76,0,141,0,139,96,105,124,82,85)
+    poly('#931338',79,0,131,0,131,87,104,117,84,82)
+    poly('#d62c3c',80,0,98,0,91,41,93,83)
+    poly('#6b0d35',100,0,118,0,106,47,106,105,97,69)
+    line(80,0,85,82,2,'#e18b3f')
+    line(85,82,104,116,2,'#ffbb50')
+    for(let k=0;k<3;k++){
+      const y=49+k*12
+      poly('#ffc760',91,y,96,y-8,101,y,96,y+8)
+      poly('#a43739',94,y,96,y-4,98,y,96,y+4)
+    }
+    for(const x of [111,147]){
+      box(x-4,0,23,180,'#240e2e')
+      box(x-3,0,4,178,'#853144')
+      box(x-3,0,1,178,'#fd9951')
+      for(let k=0;k<3;k++)box(x+2+k*5,0,3,180,'#41163b')
+      for(const y of [18,23,112,115,136]){
+        box(x-8,y,29,9,'#310f29')
+        box(x-8,y,29,4,'#8d3341')
+        box(x-8,y,21,1,'#fcac52')
+        box(x-8,y,6,2,'#ffdd81')
       }
+      poly('#d87537',x-5,69,x+5,49,x+15,69,x+5,89)
+      poly('#511936',x-3,69,x+5,53,x+13,69,x+5,85)
+      poly('#ff9b30',x+2,69,x+5,61,x+8,69,x+5,77)
+      glow(x+5,69,18,'#ff622569')
     }
   })
   for(let k=0;k<7;k++){
-    box(91-k*9,129+k*8,138+18*k,8,'#4e203c')
-    box(91-k*9,129+k*8,138+18*k,2,'#c57a52')
-    box(130-k*5,129+k*8,60+k*10,8,'#931a38')
+    const w=63+k*11,y=127+k*8
+    box(160-w,y,2*w,8,'#481736')
+    box(160-w,y,2*w,2,'#f68a48')
+    box(130-k*5,y,60+k*10,8,'#9c1331')
+    box(130-k*5,y,60+k*10,2,'#f54432')
+    for(const dir of [-1,1])box(159+dir*(28+k*5),y,3,8,'#ffab42')
   }
-  stars(150,0,170)
 }
 
-export function landscape(canvas,id){
-  const b=brushes(canvas,570+id)
-  const {r,strip,box}=b
-  ;[keep,archive,spire,foundry,throne][id](b)
-  const edge=palettes[id]
-  strip(181,240,'#1f172d','#100d20','#0c0b1b')
-  for(let j=0;j<3;j++)for(let x=-j%2*11;x<320;x+=23){
-    const y=181+j*9
-    box(x,y,22,8,['#37304d','#2c243f','#231d32'][j])
-    box(x,y,22,1,edge+['bf','45','20'][j])
-    box(x+r(10),y+4,2+r(6),1,'#130f23')
+// Independent planes keep camera movement away from the interactive blocks.
+function lighting(canvas,id){
+  const {c,box,r,glow,poly,both}=brushes(canvas,216+id)
+  const tint=palettes[id]
+  const shade=c.createRadialGradient(160,87,56,160,88,182)
+  shade.addColorStop(0,'#10081c00')
+  shade.addColorStop(1,'#10081cbb')
+  box(0,0,320,182,shade)
+  both(()=>{
+    const light=c.createLinearGradient(0,0,0,168)
+    light.addColorStop(0,tint+'63')
+    light.addColorStop(.48,tint+'29')
+    light.addColorStop(1,tint+'00')
+    const x=[84,103,135,87,69][id]
+    poly(light,x,0,x+11,0,107,174,17,174)
+    poly(light,x+18,0,x+21,0,133,174,108,174)
+    glow(x,0,55,tint+'52')
+    glow(104,155,66,tint+'41')
+  })
+  for(let j=0;j<32;j++){
+    const x=r(320),y=26+r(133)
+    box(x,y,1,1,'#ffffdf')
+    glow(x,y,4,tint+'77')
   }
-  box(0,180,320,2,edge)
-  strip(180,204,edge+'42','#110d2000')
+}
+
+function foregroundArt(canvas,id,frame){
+  const b=brushes(canvas,75+id)
+  const {r,box,poly,strip,line,glow,both,flame,crystal,chain}=b
+  const light=palettes[id],ink='#100c1f'
+  // The shared vanishing point lies behind the boss, above the play surface.
+  strip(170,212,ink,['#672e36','#24456a','#443363','#25424b','#692335'][id],ink)
+  for(let i=-8;i<=8;i++)line(160+i*19,170,160+i*36,206,1,ink)
+  for(const y of [172,177,185,198]){
+    box(0,y,320,1,ink)
+    box(0,y+1,320,1,light+'48')
+  }
+  for(let i=0;i<104;i++)box(r(320),173+r(26),2+r(6),1,light+'28')
+  if(id===4){
+    poly('#700d2e',125,170,195,170,226,207,94,207)
+    both(()=>{
+      line(35,170,66,207,2,'#ffae43')
+      line(30,170,61,207,1,'#dda03c')
+    })
+  }
+  box(0,199,320,3,'#160e21')
+  box(0,199,320,1,light+'90')
+  strip(201,240,'#21162f','#0d0a1c','#0b0919')
+  both(()=>{
+    // Near silhouettes deliberately stay clear of the playable slots.
+    glow(112,180,35,light+'40')
+    if(id===0){
+      chain(144,-8,87,ink)
+      for(let i=0;i<5;i++){
+        const x=111+i*12,h=35+r(32)
+        poly(ink,x-18,205,x,205-h,x+15,205)
+        line(x-17,202,x,206-h,1,'#d54a27')
+      }
+      glow(137,151,36,'#ff571685')
+    }else if(id===1){
+      for(const [x,h] of [[148,102],[134,61],[119,26]])
+        crystal(x,205,h,11,'#1c1942','#3276a4')
+      glow(141,137,33,'#2be9ff55')
+      chain(131,-3,36,'#10102d')
+    }else if(id===2){
+      for(let i=0;i<3;i++){
+        const x=116+17*i,y=172-i*15
+        poly(ink,x-17,205,x,y-23,x+9,y,x+19,205)
+        line(x-12,y+15,x,y-23,1,light)
+        box(x-1,y,2,9,'#dd73ff')
+      }
+      glow(139,145,37,'#e269ff55')
+    }else if(id===3){
+      chain(108,-6,72,ink)
+      for(const x of [134,152]){
+        box(x,108,12,94,ink)
+        box(x+1,108,2,90,'#2e5b64')
+        for(let y=107;y<199;y+=28){
+          box(x-3,y,19,8,ink);box(x-2,y,16,1,light)
+        }
+      }
+      glow(139,168,30,'#1ce6b755')
+    }else{
+      box(125,136,16,63,'#1f1026')
+      box(126,138,3,56,'#c85d34')
+      for(const y of [135,141,179,185,193]){
+        box(120,y,26,6,'#2c102a')
+        box(120,y,26,2,'#bc5a2e')
+        box(120,y,10,1,'#ffde93')
+      }
+      poly(ink,113,119,153,119,141,136,125,136)
+      box(113,121,39,3,'#ee8639')
+      box(115,126,35,1,'#ffbf54')
+      const flicker=Math.sin(frame*.94)+.5*Math.cos(frame*1.75)
+      flame(133+Math.round(flicker),119,26+Math.round(flicker*2))
+      glow(132,109,45+flicker*4,'#ff881765')
+      for(let j=0;j<6;j++){
+        const t=(frame*2+11*j)%53
+        box(133+Math.sin(j*1.67+frame*.4)*8,111-t,1,2,'#ffdf83')
+      }
+    }
+    poly(ink,103,0,164,0,164,72,153,48,145,21,131,11)
+    poly(ink,160,128,160,212,94,212,136,195,149,182)
+    if(id===4){
+      line(96,0,145,18,2,'#af4228')
+      line(145,18,158,61,2,'#ff9435')
+    }
+  })
+  strip(198,220,'#0b091900','#0b0919')
+}
+
+export function landscape(canvas,id,light,foreground){
+  const b=brushes(canvas,570+id)
+  ;[keep,archive,spire,foundry,throne][id](b)
+  b.box(0,180,320,60,'#0b0919')
+  lighting(light,id)
+  if(id!==4)foregroundArt(foreground,id,0)
+  else return frame=>foregroundArt(foreground,id,frame)
 }
 
 function wyrm({both,poly,box,line,glow},frame){
@@ -512,10 +659,11 @@ function warden({c,both,poly,box,glow,circle,line},frame){
 
 function monarch({both,poly,box,line,glow,circle},frame){
   glow(160,68,78,'#ffb24a88')
+  const fold=Math.round(2*Math.sin(frame*.19))
   both(()=>{
-    poly('#27112c',0,71,36,60,58,72,76,109,34,100,0,109)
-    poly('#8f1c3b',0,73,36,63,56,74,70,106,32,96,0,106)
-    poly('#e64738',28,72,44,74,52,93,35,88)
+    poly('#27112c',0,71,36,60,58,72,76+fold,109-fold,34,100+fold,0,109)
+    poly('#8f1c3b',0,73,36,63,56,74,70+fold,106-fold,32,96+fold,0,106)
+    poly('#e64738',28,72,44,74,52+fold,93+fold,35,88)
     poly('#32192a',6,70,27,57,50,58,64,73,40,93,13,89)
     poly('#d08633',10,72,26,61,49,61,60,72,39,88,14,86)
     poly('#ffda69',11,72,26,61,47,61,55,69,37,78,17,77)
@@ -542,9 +690,9 @@ function monarch({both,poly,box,line,glow,circle},frame){
   glow(160,44,22+Math.sin(frame*.19)*10,'#ff4152b0');box(157,41,4,3,'#ffeca5')
 }
 
-// Redraw only the transparent sprite layer, at ten frames per second.
+// Update the sprite and any animated foreground at ten frames per second.
 // Freeze the boss when the attack takes over or motion is reduced.
-export function animateBoss(canvas,id,reduced){
+export function animateBoss(canvas,id,reduced,animateForeground){
   const draw=[wyrm,oracle,twins,warden,monarch][id]
   let request,previous=-1
   const start=performance.now()
@@ -552,6 +700,7 @@ export function animateBoss(canvas,id,reduced){
     const frame=Math.floor((now-start)/100)
     if(frame!==previous){
       draw(brushes(canvas),frame)
+      animateForeground?.(frame)
       previous=frame
     }
     if(!reduced.matches)request=requestAnimationFrame(step)

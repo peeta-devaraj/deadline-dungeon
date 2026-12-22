@@ -80,8 +80,10 @@ For browser checks, make Playwright available to Node and install Chrome. The te
 
 ```sh
 node tests/deep-browser.cjs
+node tests/rival-browser.cjs
 node tests/sprint-browser.cjs
 node tests/browser.cjs
+node tests/security-browser.cjs
 ```
 
 For a public instance, follow the [single-instance deployment guide](DEPLOYMENT.md). Share the HTTPS URL ending in **`/deep`**.

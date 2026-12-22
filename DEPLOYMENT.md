@@ -28,6 +28,15 @@ Forward all paths unchanged to the private HTTP listener. Preserve the original 
 
 Use **GET /deep** with the public Host header for a health check and expect HTTP 200. If the platform only probes an internal hostname, use a TCP port check instead. The application supports GET for pages and POST for strikes. A HEAD probe will fail.
 
+## Security boundaries
+
+- Host and Origin checks help browsers enforce the expected site boundary. They do not authenticate callers. A direct client can supply both headers. The Node listener has no per-user rate limit. Keep it private behind the proxy and apply traffic limits at the edge.
+- Forward only the intended routes. Never expose the checkout as a static directory. The application serves an explicit asset list and returns empty errors. Keep private briefs, archives, local test output and environment files out of release artifacts.
+- Strike requests accept uncompressed UTF-8 JSON up to 1,024 bytes. Node limits headers to 8 KiB and allows 5 seconds for headers and 10 seconds for the whole request, checked once per second. The idle socket timeout is 12 seconds and the keep-alive setting is 5 seconds. Proxies have independent buffering, limits and logs. Disable body, authorization and sensitive query logging there.
+- Scripted mode ignores provider settings. Only an explicit `--model` flag opts in. In that mode, player-entered Practice text goes to the configured provider as data and in the allowed quotation list. Never enter sensitive text. The provider can influence which eligible strike wins. Its output cannot set scores or supply arbitrary response fields.
+- One picker allows two concurrent requests, three starts per rolling minute and twelve starts over its lifetime. Failed starts consume budget and trigger a 15-second cooldown. **Process-local budgets and caches reset on restart.** Other instances have independent limits. These controls cannot enforce an account-wide spending limit or prevent a caller from consuming the shared allowance.
+- The game runs locally in the browser. Personal bests and replay history are player-controlled. The application offers no trusted leaderboard or server-side score verification.
+
 ## Verify after an authorized release
 
 Replace the example origin below. Each GET should print 200. The final POST should return JSON with source `Scripted fallback`, target `Export`, scenario `disconnect` and phrase `Save a PDF without Wi-Fi`.

@@ -1,7 +1,7 @@
 import {catalog,seed,start,impact} from './game.mjs'
-import {chambers,mix,validSeed,allowance} from './sprint.mjs'
+import {chambers,mix,validSeed,allowance,spend as spendTurn} from './sprint.mjs'
 
-export {allowance,spend,nextSeed,validSeed} from './sprint.mjs'
+export {allowance,nextSeed,validSeed} from './sprint.mjs'
 export const rooms=[...chambers,'Firewall Foundry','The Release Throne']
 export const turns=11
 export const types=['Reliable','Ambitious']
@@ -66,7 +66,18 @@ export function sign(run,type){
   const record=run.recorded?.[id]
   if(record && type!==record.type)throw Error('Replay keeps the signed contract')
   const promise=record?.promise??deepInput(run.seed,id,type).promise
-  return {...run,phase:'playing',type,game:start(id,promise)}
+  return {...run,phase:'playing',type,game:{...start(id,promise),steps:[]}}
+}
+// move() replaces arrays and changed blocks. Keep the actual board after
+// each accepted action, including tests on blocks that get cut later.
+export function spend(run,action,index,scenario){
+  const next=spendTurn(run,action,index,scenario)
+  if(next===run)return run
+  const {blocks,steps}=next.game
+  const block=action==='Build'?blocks.at(-1):run.game.blocks[index??(action==='Cut'?run.game.blocks.length-1:0)]
+  const step={action,name:block.name,blocks}
+  if(action==='Test')step.scenario=scenario
+  return {...next,game:{...next.game,steps:[...steps,step]}}
 }
 export function settle(run,response){
   if(run.phase!=='playing'||!allowance(run).canLaunch)throw Error('Launch unavailable')
@@ -88,11 +99,36 @@ export function proceed(run){
 }
 export function replayDeep(run){
   if(run.phase!=='complete')throw Error('Finish the run first')
-  return {...beginDeep(run.seed),recorded:run.history.map(({game,type,strike})=>({promise:game.promise,type,strike}))}
+  // One predecessor only. Never restore comparisons from a URL or personal best.
+  const previous={seed:run.seed,history:run.history}
+  const recorded=run.history.map(({game,type,strike})=>({promise:game.promise,type,strike:{...strike}}))
+  return {...beginDeep(run.seed),previous,recorded}
 }
 export function tally(run){
   const score=run.history.reduce((sum,r)=>sum+r.points,0)
   const met=run.history.filter(r=>r.met).length
   const grade=met!==rooms.length?null:score>=30?'Gold':score>=27?'Silver':'Bronze'
   return {score,met,grade}
+}
+
+export function compareRoom(run,id){
+  const before=run.previous?.history[id],after=run.history[id]
+  if(!before||!after||run.previous.seed!==run.seed||!run.recorded)return null
+  if(before.type!==after.type||before.game.promise!==after.game.promise)return null
+  for(const room of [before,after]){
+    if(room.id!==id||room.game.id!==id||!validStrike(run.seed,id,room.type,room.strike))return null
+    if(room.game.steps?.length!==room.game.turns.length)return null
+  }
+  if(before.game.promise!==deepInput(run.seed,id,before.type).promise)return null
+  if(['scenario','target','phrase','source'].some(key=>before.strike[key]!==after.strike[key]))return null
+  const standing=room=>room.remaining.map(b=>b.name)
+  const old=standing(before),now=standing(after)
+  const gained=now.filter(name=>!old.includes(name)),lost=old.filter(name=>!now.includes(name))
+  return {before,after,delta:after.points-before.points,gained,lost}
+}
+export function compareRun(run){
+  if(run.phase!=='complete'||run.history.length!==rooms.length||
+     run.previous?.history.length!==rooms.length||!rooms.every((_,i)=>compareRoom(run,i)))return null
+  const before=tally(run.previous),after=tally(run)
+  return {before,after,delta:after.score-before.score,kept:after.met-before.met}
 }

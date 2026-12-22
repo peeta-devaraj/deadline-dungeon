@@ -1,10 +1,11 @@
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
-import {createProvider,makePicker,validInput} from './picker.mjs'
-import {contractInput,fallbackStrike,validSeed} from './public/sprint.mjs'
+import {createProvider,makePicker,validInput,validate} from './picker.mjs'
+import {contractInput,fallbackStrike} from './public/sprint.mjs'
 import {deepInput,scriptedDeep,validStrike} from './public/deep.mjs'
-import {quests} from './public/game.mjs'
+import {quests,scripted} from './public/game.mjs'
 import {serverConfig,providerConfig} from './config.mjs'
+import {parseRecord,readText,TooLarge} from './wire.mjs'
 
 const files = new Map([
   ['/deep','deep.html'],['/deep.css','deep.css'],['/deep.mjs','deep.mjs'],
@@ -12,60 +13,109 @@ const files = new Map([
   ['/sprint.mjs','sprint.mjs'],['/sprint.css','sprint.css'],['/play.mjs','play.mjs'],
   ['/art.mjs','art.mjs'],['/arena.svg','arena.svg'],['/style.css','style.css'],['/app.mjs','app.mjs'],['/game.mjs','game.mjs'],['/vault.svg','vault.svg']])
 const types = {html:'text/html',css:'text/css',mjs:'text/javascript',svg:'image/svg+xml'}
+const bodyLimit=1024
+const headers={
+  'Cache-Control':'no-store',
+  'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'",
+  'X-Content-Type-Options':'nosniff',
+  'X-Frame-Options':'DENY',
+  'Referrer-Policy':'no-referrer',
+  'Cross-Origin-Resource-Policy':'same-origin',
+  'Cross-Origin-Opener-Policy':'same-origin',
+  'Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=()'
+}
+function reject(res,status){
+  // Do not keep a connection alive with an unread or partially read body.
+  res.writeHead(status,{'Connection':'close','Content-Length':0}).end()
+}
+
+const routes=new Map([
+  ['/strike',['id','promise']],
+  ['/sprint-strike',['id','seed']],
+  ['/deep-strike',['id','seed','type']]
+])
+
+async function select(path,payload,pick){
+  const keys=routes.get(path)
+  if(Object.keys(payload).length!==keys.length||!keys.every(k=>Object.hasOwn(payload,k)))
+    throw new SyntaxError('Invalid fields')
+  const {seed,id,type}=payload
+  const deep=path==='/deep-strike',sprint=path==='/sprint-strike'
+  const input=deep?deepInput(seed,id,type):sprint?contractInput(seed,id):payload
+  if(!validInput(input)||(!deep&&id>=quests.length))throw new SyntaxError('Invalid input')
+  const strike=await pick(input)
+  // Only a validated selection may cross the HTTP boundary. Construct every
+  // fallback from the original request, never from provider-controlled data.
+  if(strike?.source==='Model selection'){
+    const {source,...choice}=strike
+    if(validate(input,choice)&&(!deep||validStrike(seed,id,type,strike)))
+      return {scenario:choice.scenario,target:choice.target,phrase:choice.phrase,source}
+  }
+  return deep?scriptedDeep(seed,id,type):sprint?fallbackStrike(seed,id):scripted(input)
+}
 
 export function gameServer({authority,origin},pick){
-  return createServer(async (req,res) => {
-    res.setHeader('Cache-Control','no-store')
-    res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'")
-    if(req.headers.host!==authority) return res.writeHead(403).end()
-    const sprint=req.url==='/sprint-strike'
-    const deep=req.url==='/deep-strike'
-    if((deep||sprint||req.url==='/strike') && req.method==='POST'){
-      if(req.headers.origin!==origin || req.headers['content-type']!=='application/json')
-        return res.writeHead(403).end()
+  const server=createServer({
+    maxHeaderSize:8192,headersTimeout:5000,requestTimeout:10000,
+    connectionsCheckingInterval:1000,keepAliveTimeout:5000
+  },async(req,res)=>{
+    for(const [key,value] of Object.entries(headers))res.setHeader(key,value)
+    const fields=req.headersDistinct
+    if(fields.host?.length!==1||req.headers.host!==authority)return reject(res,403)
+    if(Number(req.headers['content-length'])>bodyLimit)return reject(res,413)
+    if(routes.has(req.url)&&req.method==='POST'){
+      if(fields.origin?.length!==1||req.headers.origin!==origin||
+         fields['content-type']?.length!==1||req.headers['content-type']!=='application/json')
+        return reject(res,403)
+      if(fields['content-encoding']||(fields['transfer-encoding']&&req.headers['transfer-encoding'].toLowerCase()!=='chunked'))
+        return reject(res,415)
       try{
-        let body=''
-        req.setEncoding('utf8')
-        for await(const chunk of req){
-          body+=chunk
-          if(body.length>1024) return res.writeHead(413).end()
-        }
-        const payload=JSON.parse(body)
-        if(sprint && (!payload || !validSeed(payload.seed) || Object.keys(payload).length!==2))
-          return res.writeHead(400).end()
-        if(deep && (!payload || Object.keys(payload).length!==3))return res.writeHead(400).end()
-        const input=deep?deepInput(payload.seed,payload.id,payload.type):
-          sprint?contractInput(payload.seed,payload.id):payload
-        if(!validInput(input)||(!deep && input.id>=quests.length)) return res.writeHead(400).end()
-        let strike=await pick(input)
-        if(deep && !validStrike(payload.seed,input.id,payload.type,strike))
-          strike=scriptedDeep(payload.seed,input.id,payload.type)
-        if(sprint && strike.source==='Scripted fallback') strike=fallbackStrike(payload.seed,input.id)
-        return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(strike))
-      }catch{return res.writeHead(400).end()}
+        const body=await readText(req.iterator({destroyOnReturn:false}),bodyLimit)
+        const strike=await select(req.url,parseRecord(body),pick)
+        return res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify(strike))
+      }catch(error){
+        return reject(res,error instanceof TooLarge?413:400)
+      }
     }
+    // Only exact public paths or a canonical four-digit seed are routable.
     const path=/^\/(deep)?\?seed=[1-9]\d{3}$/.test(req.url)?req.url.split('?')[0]:req.url
     const file = files.get(path)
     if (file && req.method === 'GET') {
+      if(fields['transfer-encoding']||Number(req.headers['content-length'])>0)return reject(res,400)
       try{
         const data = await readFile(new URL('./public/'+file,import.meta.url))
         res.writeHead(200,{'Content-Type':types[file.split('.').pop()]+'; charset=utf-8'})
         return res.end(data)
-      }catch{return res.writeHead(500).end()}
+      }catch{return reject(res,500)}
     }
-    res.writeHead(404).end()
+    reject(res,404)
   })
+  server.setTimeout(12000)
+  return server
+}
+
+// Startup and tests share the same opt-in boundary. Environment variables
+// alone must never activate or even configure a provider.
+export function configuredPicker(args,env,request,report=()=>{}){
+  let provider
+  if(args.includes('--model')){
+    try{provider=createProvider(providerConfig(env),request)}
+    catch{report('Provider configuration unavailable')}
+  }
+  return makePicker(provider,report)
 }
 
 if(import.meta.main){
-  const config=serverConfig(process.env)
   const report=reason=>console.warn('Scripted fallback:',reason)
-  let provider
-  if(process.argv.includes('--model')){
-    try{provider=createProvider(providerConfig(process.env))}
-    catch{report('Provider configuration unavailable')}
+  const failed=()=>{
+    console.error('Deadline Dungeon could not start. Check the listener configuration.')
+    process.exitCode=1
   }
-  gameServer(config,makePicker(provider,report)).listen(config.port,config.host,()=>{
-    console.log('Deadline Dungeon ready on port',config.port)
-  })
+  try{
+    const config=serverConfig(process.env)
+    const pick=configuredPicker(process.argv.slice(2),process.env,fetch,report)
+    gameServer(config,pick).on('error',failed).listen(config.port,config.host,()=>{
+      console.log('Deadline Dungeon ready')
+    })
+  }catch{failed()}
 }

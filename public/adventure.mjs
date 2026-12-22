@@ -1,8 +1,8 @@
 import {catalog,seed,extras,scenarios,targeted} from './game.mjs'
 import {beginDeep,rooms,types,turns,sign,spend,allowance,settle,proceed,replayDeep,tally,
-  deepInput,scriptedDeep,validStrike,footprint,patternText,nextSeed,validSeed} from './deep.mjs'
+  deepInput,scriptedDeep,validStrike,footprint,patternText,nextSeed,validSeed,compareRoom,compareRun} from './deep.mjs'
 import {wordmark,sites,atlas,landscape,animateBoss,bosses,emblem} from './scenes.mjs'
-import {toggle,sound,attack,finale,travel,stopEffect} from './effects.mjs'
+import {toggle,sound,entrance,attack,banish,finale,travel,stopEffect} from './effects.mjs'
 
 const $=id=>document.getElementById(id)
 const put=(id,s)=>$(id).textContent=s
@@ -112,6 +112,11 @@ function map(landing=false){
 function begin(next){
   if(busy)return
   run=next
+  $('rival').replaceChildren()
+  $('runComparison').replaceChildren()
+  $('history').replaceChildren()
+  $('switchView').hidden=true
+  showReceipt(true)
   history.replaceState(null,'','/deep?seed='+run.seed)
   sound('enter')
   map()
@@ -124,8 +129,9 @@ function choose(type){
   $('view').className='battle theme'+id
   $('pins').hidden=true
   $('boss').hidden=$('blocks').hidden=$('bossName').hidden=$('source').hidden=false
-  landscape($('world'),id)
-  stopBoss=animateBoss($('boss'),id,reduced)
+  const foreground=landscape($('world'),id,$('light'),$('foreground'))
+  stopBoss=animateBoss($('boss'),id,reduced,foreground)
+  entrance($('effect'),id)
   put('bossName',bosses[id])
   put('feature',feature())
   put('promise','“'+run.game.promise+'”')
@@ -287,19 +293,162 @@ async function launch(){
     return row
   }))
   put('next',run.id===4?'See results →':'Next chamber →')
+  const pair=compareRoom(run,room.id)
+  $('switchView').hidden=!pair
+  $('rival').replaceChildren()
+  if(pair)renderRival($('rival'),pair)
+  if(pair&&!pair.before.met&&room.met){
+    // The core was missing, or an Ambitious contract needed a standing extra.
+    const saved=pair.before.score.core?room.remaining[1].name:coreNames[room.id]
+    $('rescue').querySelector('b').textContent=saved+' saved'
+    $('rescue').hidden=false
+  }
+  showReceipt(!pair)
   sound(met?'saved':'fail')
   if(!met)$('view').classList.add('fallen')
-  else $('boss').classList.add('banished')
+  else banish($('effect'),$('boss'),room.id)
   busy=false
   $('help').disabled=false
-  focus('verdict')
+  if(pair)$('rival').querySelector('h2').focus({preventScroll:true})
+  else focus('verdict')
 }
+// The two boards share a time cursor. Moving it never spends a turn or
+// replays a strike. Each column reads its own recorded post-action board.
+const signed=n=>n>0?'+'+n:n<0?'−'+Math.abs(n):'0'
+const tone=n=>n>0?'kept':n<0?'lost':'even'
+const sides=['Previous Attempt','Current Replay']
+function showReceipt(visible){
+  $('receipt').hidden=!visible
+  $('rival').hidden=visible
+  $('source').dataset.seed=run.seed
+  put('switchView',visible?'Compare':'Room score')
+}
+function headline({before,after,delta,gained,lost}){
+  if(before.met!==after.met)return after.met?'Contract rescued':'Contract lost'
+  if(gained.length&&lost.length)return 'Survivors changed'
+  if(gained.length||lost.length){
+    const names=gained.length?gained:lost
+    if(names.length>1)return 'Survivors changed'
+    const name=names[0]===after.strike.target?coreNames[after.id]:names[0]
+    return name+(gained.length?' saved':' lost')
+  }
+  if(after.score.lost>before.score.lost)return after.score.lost===1?'One extra fell':'More extras fell'
+  if(after.score.lost<before.score.lost)return 'Fewer losses'
+  return delta?'Score changed':'Same outcome'
+}
+const pointsLabel=n=>n===1?' pt':' pts'
+function badge(n,unit='pts'){
+  if(unit==='pts'&&Math.abs(n)===1)unit='pt'
+  return el('b',signed(n)+' '+unit,'change '+tone(n))
+}
+function totalsCard(i,score,result,cls){
+  const side=el('div',undefined,'side')
+  const line=el('div',undefined,'row')
+  line.append(el('b',score+pointsLabel(score)),el('strong',result,cls))
+  side.append(el('span',sides[i]),line)
+  return side
+}
+function renderTotals({before,after,delta,kept}){
+  const box=$('runComparison')
+  const line=el('div',undefined,'row gains')
+  line.append(el('strong','Run change'),badge(delta),badge(kept,'kept'))
+  const scores=el('div',undefined,'duo')
+  for(const [i,t] of [before,after].entries()){
+    scores.append(totalsCard(i,t.score,t.met+'/5 kept',t.met===5?'kept':''))
+  }
+  box.replaceChildren(scores,line)
+}
+function blockCell(room,blocks,name,turn){
+  const index=blocks.findIndex(b=>b.name===name)
+  const block=blocks[index]
+  const resolved=!turn||turn>room.game.steps.length
+  const state=!block?'absent':resolved?room.hits[index]:'built'
+  const cell=el('div',undefined,'echo '+state)
+  const title=el('div',undefined,'row')
+  const label={untouched:'Unhit',survived:'Held',collapsed:'Fell',built:'',absent:'Absent'}
+  const played=turn?room.game.steps.slice(0,turn):room.game.steps
+  if(!block&&played.some(s=>s.action==='Cut'&&s.name===name))label.absent='Cut'
+  const shortName=name===room.strike.target?coreNames[room.id]:name
+  title.append(el('b',shortName),el('span',label[state]))
+  cell.append(title)
+  if(block){
+    const tests=block.tests.map(s=>scenarios[s])
+    cell.append(el('span',tests.length?'✓ '+tests.join(' · '):'Untested'))
+  }
+  return cell
+}
+function actionLabel(step){
+  if(!step)return el('span','Already launched','early')
+  const label=el('span',step.action+' '+step.name)
+  if(step.action==='Test')label.append(' ',el('small',scenarios[step.scenario]))
+  return label
+}
+function renderRival(container,pair){
+  const {before,after,delta}=pair
+  const attempts=[before,after]
+  const info=el('div',undefined,'row label')
+  info.append(el('span',coreNames[after.id]+' · '+after.type),el('span',scenarios[after.strike.scenario]))
+  const heading=el('div',undefined,'row rivalHeading')
+  const title=el('h2',headline(pair))
+  title.tabIndex=-1
+  heading.append(title,badge(delta))
+  const scores=el('div',undefined,'duo')
+  for(const [i,r] of attempts.entries()){
+    scores.append(totalsCard(i,r.points,r.met?'Kept':'Failed',r.met?'kept':'lost'))
+  }
+  const boards=el('div',undefined,'duo boards')
+  boards.setAttribute('aria-live','polite')
+  const track=el('div',undefined,'track')
+  const stepCount=Math.max(...attempts.map(r=>r.game.steps.length))
+  const names=new Set(attempts.flatMap(r=>r.game.steps.flatMap(s=>s.blocks.map(b=>b.name))))
+  const marker=el('div',undefined,'row marker')
+  const hint=el('span','Select a turn to inspect')
+  const impact=el('button','Impact')
+  marker.append(hint,impact)
+  const buttons=[]
+  function show(turn){
+    hint.textContent=turn?'After turn '+turn:'Select a turn to inspect'
+    impact.setAttribute('aria-pressed',!turn)
+    buttons.forEach((button,i)=>button.setAttribute('aria-pressed',turn===i+1))
+    const boardsAtTurn=attempts.map(room=>{
+      const steps=room.game.steps
+      return turn?steps[Math.min(turn,steps.length)-1].blocks:room.game.blocks
+    })
+    const cells=[]
+    for(const name of names){
+      for(const [i,r] of attempts.entries()){
+        const cell=blockCell(r,boardsAtTurn[i],name,turn)
+        cell.setAttribute('role','group')
+        cell.setAttribute('aria-label',sides[i]+' · '+name)
+        if(!turn&&(pair.gained.includes(name)||pair.lost.includes(name)))cell.classList.add('changed')
+        cells.push(cell)
+      }
+    }
+    boards.replaceChildren(...cells)
+  }
+  impact.onclick=()=>show(0)
+  for(let i=0;i<stepCount;i++){
+    const button=el('button')
+    const [a,b]=attempts.map(r=>actionLabel(r.game.steps[i]))
+    button.setAttribute('aria-label','Turn '+(i+1)+'. '+sides[0]+', '+a.textContent+'. '+sides[1]+', '+b.textContent)
+    button.append(a,el('b',String(i+1)),b)
+    button.onclick=()=>show(button.getAttribute('aria-pressed')==='true'?0:i+1)
+    buttons.push(button)
+    track.append(button)
+  }
+  container.classList.toggle('reversal',before.met!==after.met)
+  container.classList.toggle('rescued',after.met)
+  container.append(info,heading,el('q',after.strike.phrase,'citation'),scores,boards,marker,track)
+  show(0)
+}
+
 async function advance(){
   if(busy||run.phase!=='outcome')return
   busy=true
   $('next').disabled=true
   $('curtain').hidden=false
   await delay(230)
+  $('rescue').hidden=true
   run=proceed(run)
   $('boss').className=''
   if(run.phase==='complete')results()
@@ -325,16 +474,30 @@ function results(){
   put('grade',grade??'Run failed')
   $('grade').className=grade==='Gold'?'goldGrade':grade?grade.toLowerCase():'lost'
   put('summary',score+' points · '+met+' of 5 contracts kept')
+  const comparison=compareRun(run)
+  $('summary').hidden=!!comparison
+  $('runComparison').hidden=!comparison
+  if(comparison)renderTotals(comparison)
   $('history').replaceChildren(...run.history.map(room=>{
     const row=el('details')
     const line=el('summary')
     const name=el('strong',(room.met?'✓ ':'× ')+room.strike.target,room.met?'kept':'lost')
-    const label=el('span',room.type+(room.bonus?' +2':''))
-    line.append(name,label,el('b',room.points+' pts'))
+    const pair=compareRoom(run,room.id)
+    if(pair){
+      const label=el('span',pair.before.points+' → '+room.points)
+      label.setAttribute('aria-label','Previous '+pair.before.points+' points, current '+room.points+' points')
+      line.append(name,label,el('b',signed(pair.delta)+pointsLabel(Math.abs(pair.delta)),tone(pair.delta)))
+    }else line.append(name,el('span',room.type+(room.bonus?' +2':'')),el('b',room.points+pointsLabel(room.points)))
     const reason=!room.score.core?'Core lost':!room.met?'No extra standing':'Kept'
     const info=scenarios[room.strike.scenario]+' · '+room.strike.source+' · '+room.game.turns.length+' turn'+(room.game.turns.length===1?'':'s')
     const held=room.score.standing,fallen=room.score.lost
-    row.append(line,el('p',info),el('p','“'+room.strike.phrase+'”'),
+    row.append(line)
+    if(pair){
+      const comparison=el('div',undefined,'review')
+      renderRival(comparison,pair)
+      row.append(comparison)
+    }
+    row.append(el('p',info),el('p','“'+room.strike.phrase+'”'),
       el('p',reason+' · '+held+' extra'+(held===1?'':'s')+' held · '+fallen+' fell'),
       el('p',room.met?'5 core + '+held+' standing − '+(2*fallen)+' lost + '+room.bonus+' bonus = '+room.points:
         'Missed contract · 0 points'))
@@ -345,6 +508,7 @@ function results(){
   window.scrollTo(0,0)
   finale($('effect'),!!grade)
 }
+$('switchView').onclick=()=>showReceipt($('receipt').hidden)
 $('begin').onclick=()=>begin(run)
 $('reliable').onclick=()=>choose('Reliable')
 $('ambitious').onclick=()=>choose('Ambitious')
