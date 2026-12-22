@@ -1,0 +1,4 @@
+* text=auto
+# Preserve the byte-level fixture digest across Windows and Unix checkouts.
+/DD-02-results.jsonl -text
+/Procfile text eol=lf

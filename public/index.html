@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice · Deadline Dungeon</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.mjs"></script>
+</head>
+<body>
+<header><h1><svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><path fill="#ffba55" d="M2 26h4v-4h4v-4H6v-5h4v3h4v3h3v4h3v4h-5v-4h-4v4H8v4H2z"/><path fill="#faf0db" d="M12 14L24 2h7v7L19 21z"/><path fill="#9994cc" d="M16 18L31 3v6L19 21z"/></svg>Deadline Dungeon</h1><small>SEED #1042</small><button id="reset" hidden>↺ Restart</button></header>
+<main>
+<section id="scene" aria-label="Dungeon">
+<div class="boss">THE DEADLINE</div>
+<div id="quote" hidden></div>
+<svg id="bolt" viewBox="0 0 600 500" preserveAspectRatio="none" aria-hidden="true"><path d="M300 211l-40 68 34 -5 -40 67 33 -5 13 68 12 -89 -24 5 51 -72 -37 6 10 -43z"/></svg>
+<div id="deck"></div>
+<div id="caption"></div>
+</section>
+<section id="panel">
+<div id="choose">
+<span class="tag">01 / THE BRIEF</span>
+<h2>Make a promise.</h2>
+<p>Your AI demo looks ready. You have three turns to prove it before launch.</p>
+<div id="options"></div>
+<label for="promise">Your demo promise</label>
+<textarea id="promise" rows="2" maxlength="96" spellcheck="false"></textarea>
+<button class="primary" id="enter">Enter dungeon →</button>
+</div>
+<div id="play" hidden>
+<span class="tag" id="phase"></span>
+<h2 id="heading" tabindex="-1"></h2>
+<p id="pledge"></p>
+<div id="history"></div>
+<div id="actions">
+<div id="scope"><button id="build">Build <span></span></button>
+<button id="cut">Cut <span></span></button></div>
+<div id="testTitle" class="tag"></div>
+<div id="tests"></div>
+</div>
+<div id="score" hidden></div>
+<p id="hint" role="status"></p>
+<button class="primary" id="launch" hidden>Launch demo ⚡</button>
+<button class="primary" id="skip" hidden>Use scripted fallback now</button>
+<button class="primary" id="again" hidden>↻ Replay same seed</button>
+</div>
+</section>
+</main>
+<footer><span><i></i> No coverage</span><span><i></i> Tested for named risk</span><span id="source">Awaiting launch</span></footer>
+<nav class="modeLinks" aria-label="Game modes">Practice Mode · <a href="/deep">Deep Run</a> · <span class="practiceNav"><a href="/">Final Sprint</a></span></nav>
+</body></html>
